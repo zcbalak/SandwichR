@@ -2,6 +2,5 @@
 data/.DS_Store
 data/ecom/.DS_Store
 
-# Locally generated GRPO data and Hugging Face map caches
-/datasets/rl_dataset/
-/datasets/**/cache-*.arrow
+# Locally generated GRPO datasets
+/datasets/

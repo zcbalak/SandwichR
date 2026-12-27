@@ -110,9 +110,9 @@ def batch_generate(model_path = "Qwen/Qwen2.5-1.5B-Instruct",input_json="./json/
                 'f05':fs[j],
                 'acc':accs[j],   
                 'format_reward':{
-                    'ansdouble':format_ansdouble[j],
-                    'ans_first':format_ansfirst[j],
-                    'ans_last':format_anslast[j],
+                    'ansdouble':batch_ans_double[j],
+                    'ans_first':batch_ans_first[j],
+                    'ans_last':batch_ans_last[j],
                 },
                 'time':(t4-t3)/len(batch_items)
             }

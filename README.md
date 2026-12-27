@@ -24,7 +24,6 @@ SandwichR/
 │       └── ...
 ├── recipes/                       # training profiles
 │   └── Qwen2.5-Qwen-1.5B-Instrcut/  # Model profile
-├── datasets/                      # Train-only GRPO datasets (200 examples each)
 ├── SFT.sh                        # SFT Training script
 ├── GRPO.sh                      # GRPO Reinforcement Learning Training Script
 ├── inference.py                   # Inference evaluation code
@@ -42,14 +41,12 @@ SandwichR/
 
 GRPO uses only the `train` split. We evaluate checkpoints separately with
 `inference.py`, using `data/<domain>/dev/dev_1k.json` for checkpoint selection
-and `data/<domain>/test/test_1k.json` for final evaluation. The extra Arrow
-split named `test` in earlier snapshots was unused and has been removed.
+and `data/<domain>/test/test_1k.json` for final evaluation.
 
-Each directory under `datasets/<domain>/` contains a prepared GRPO training
-set. For `ecom/ans_last`, the prepared set and the corresponding training
-JSON share only 1 of 200 query–target pairs. They are distinct selections.
-Record which input you use. The original checkpoint's selection has not
-been independently verified.
+The released samples are JSON files under `data/`. Step 2 below builds the
+local Hugging Face dataset from the selected training JSON. For E-commerce
+`ans_last`, the JSON and the [earlier Arrow snapshot](https://github.com/zcbalak/SandwichR/tree/1e68e1fbb2be1ab332f9a53f6114f89e88bd8a46/datasets/ecom/easy200_for_ans_last_after_sft)
+share 1 of 200 pairs. The selection used for the original checkpoint is unverified.
 
 ## Quick Start
 
