@@ -24,7 +24,7 @@ SandwichR/
 │       └── ...
 ├── recipes/                       # training profiles
 │   └── Qwen2.5-Qwen-1.5B-Instrcut/  # Model profile
-├── datasets/                      # dataset dataset
+├── datasets/                      # Train-only GRPO datasets (200 examples each)
 ├── SFT.sh                        # SFT Training script
 ├── GRPO.sh                      # GRPO Reinforcement Learning Training Script
 ├── inference.py                   # Inference evaluation code
@@ -38,6 +38,19 @@ SandwichR/
 - PyTorch >= 2.0.0
 
 
+## Data splits
+
+GRPO uses only the `train` split. We evaluate checkpoints separately with
+`inference.py`, using `data/<domain>/dev/dev_1k.json` for checkpoint selection
+and `data/<domain>/test/test_1k.json` for final evaluation. The extra Arrow
+split named `test` in earlier snapshots was unused and has been removed.
+
+Each directory under `datasets/<domain>/` contains a prepared GRPO training
+set. For `ecom/ans_last`, the prepared set and the corresponding training
+JSON share only 1 of 200 query–target pairs. They are distinct selections.
+Record which input you use. The original checkpoint's selection has not
+been independently verified.
+
 ## Quick Start
 
 ```
@@ -46,26 +59,17 @@ cd SandwichR
 # 1. SFT training
 bash SFT.sh
 
-# 2. Reject sampling and prepare the dataset for RL training
-python code/reject_sampling.py \
-    --model_path ./sft_model \
-    --dataset_path data/ecom/train/train_data.json \
-    --output_path output/rollout.json \
-    --output_easy_path output/easy_200.json \
-    --sample_num 200 \
-    --prompt_type ans_double
-
-# 3. Dataset transformation, converting JSON format data to HuggingFace datasets format.
+# 2. Convert the released E-commerce SandwichR samples to a train-only dataset.
 python code/create_dataset.py \
-    --train output/easy_200.json \
-    --test data/ecom/dev/dev_1k.json \
+    --train data/ecom/train/easy200_for_ans_double_after_sft.json \
     --out_path datasets/rl_dataset
 
-# 4. RL training
-# Modify the configuration in recipes/Qwen2.5-Qwen-1.5B-Instrcut/ans_double.yaml
+# 3. RL training
+# Set dataset_name to datasets/rl_dataset and model_name_or_path to the
+# merged SFT checkpoint in recipes/Qwen2.5-Qwen-1.5B-Instrcut/ans_double.yaml
 bash GRPO.sh
 
-# 5. Inference evaluation
+# 4. Evaluate a checkpoint on dev. Replace output/grpo_model with its path.
 python inference.py \
     --model_path output/grpo_model \
     --input_json data/ecom/dev/dev_1k.json \

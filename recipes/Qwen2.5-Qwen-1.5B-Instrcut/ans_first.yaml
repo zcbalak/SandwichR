@@ -11,7 +11,8 @@ bf16: true
 use_vllm: false
 vllm_device: auto
 vllm_gpu_memory_utilization: 0.85
-do_eval: False   # 对测试集进行评估
+do_eval: false
+eval_strategy: "no"
 gradient_accumulation_steps: 1
 gradient_checkpointing: false  
 gradient_checkpointing_kwargs:

@@ -1,15 +1,16 @@
 from datasets import Dataset, DatasetDict
-import json, os
+import json
+from pathlib import Path
 
 import argparse
 parser = argparse.ArgumentParser()
-parser.add_argument("--test", type=str)
-parser.add_argument("--train", type=str)
-parser.add_argument("--out_path", type=str)
+parser.add_argument("--train", required=True)
+parser.add_argument("--out_path", required=True)
 args = parser.parse_args()
-test = args.test
 train = args.train
 out_path = args.out_path
+if (Path(out_path) / "test").exists():
+    parser.error("Use a fresh output directory without a legacy test split.")
 
 
 def make_dataset(file_path):
@@ -48,15 +49,7 @@ def make_dataset(file_path):
 train_dataset = make_dataset(train)
 train_dataset = Dataset.from_dict(train_dataset)
 print(train_dataset)
-test_dataset = make_dataset(test)
-test_dataset = Dataset.from_dict(test_dataset)
-print(test_dataset)
 
-dataset = DatasetDict({
-    "train": train_dataset,
-    "test": test_dataset
-})
-  
+dataset = DatasetDict({"train": train_dataset})
 dataset.save_to_disk(out_path)
-print(f" train:{train}\n test:{test}\n Dataset saved to {out_path}")
-
+print(f"Saved GRPO training data from {train} to {out_path}")

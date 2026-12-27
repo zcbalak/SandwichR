@@ -103,17 +103,12 @@ class GRPOScriptArguments(ScriptArguments):
             "choices": ["python", "javascript", "r", "java", "bash"],
         },
     )
-    eval_dataset: str = field(
-        default="/home/weijie_yu/guofu_xie/datasets/OpenR1-Math-220k",
-        metadata={"help": "Evaluation dataset path"},
-    )
-    train_dataset: str = field(
-        default="/home/weijie_yu/guofu_xie/datasets/OpenR1-Math-220k",
-        metadata={"help": "Train dataset path"},
-    )
 
 
 def main(script_args, training_args, model_args):
+    if training_args.do_eval or training_args.eval_strategy != "no":
+        raise ValueError("GRPO is train-only. Evaluate dev and test JSON separately with inference.py.")
+
     # Set seed for reproducibility
     set_seed(training_args.seed)
 
@@ -152,7 +147,7 @@ def main(script_args, training_args, model_args):
         init_wandb_training(training_args)
 
     # Load the dataset
-    dataset = load_from_disk(script_args.dataset_name)
+    dataset = load_from_disk(script_args.dataset_name)["train"]
     
 
     ################
@@ -194,11 +189,7 @@ def main(script_args, training_args, model_args):
             "error_label":error_label
         }
 
-    dataset = dataset.map(make_conversation)
-    
-    for split in dataset:
-        if "messages" in dataset[split].column_names:
-            dataset[split] = dataset[split].remove_columns("messages")
+    dataset = dataset.map(make_conversation, remove_columns=["messages"])
     print(dataset)
     logger.info("*** Initializing model kwargs ***")
     torch_dtype = (
@@ -235,8 +226,8 @@ def main(script_args, training_args, model_args):
         model=model_args.model_name_or_path,
         reward_funcs=reward_funcs,
         args=training_args,
-        train_dataset=dataset[script_args.dataset_train_split],
-        eval_dataset=dataset["test"] if training_args.eval_strategy != "no" else None,
+        train_dataset=dataset,
+        eval_dataset=None,
         peft_config=peft_config,
         callbacks=get_callbacks(training_args, model_args),
         processing_class=tokenizer,
@@ -270,7 +261,7 @@ def main(script_args, training_args, model_args):
     
     train_result = trainer.train(resume_from_checkpoint=checkpoint)
     metrics = train_result.metrics
-    metrics["train_samples"] = len(dataset[script_args.dataset_train_split])
+    metrics["train_samples"] = len(dataset)
     trainer.log_metrics("train", metrics)
     trainer.save_metrics("train", metrics)
     trainer.save_state()
@@ -292,16 +283,6 @@ def main(script_args, training_args, model_args):
         # Restore k,v cache for fast inference
         trainer.model.config.use_cache = True
         trainer.model.config.save_pretrained(training_args.output_dir)
-
-    ##########
-    # Evaluate
-    ##########
-    if training_args.do_eval:
-        logger.info("*** Evaluate ***") 
-        metrics = trainer.evaluate()
-        metrics["eval_samples"] = len(dataset[script_args.dataset_test_split])
-        trainer.log_metrics("eval", metrics)
-        trainer.save_metrics("eval", metrics)
 
     #############
     # push to hub
